@@ -278,6 +278,22 @@ jobs:
   lint-ai-service:
     name: Check ai_service
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        # Pinned pgvector 1.0.0 image for PostgreSQL 16 (verified on Docker Hub).
+        # Digest: sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
+        image: pgvector/pgvector:1.0.0-pg16
+        env:
+          POSTGRES_DB: ai_service_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ai_service_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v7
 
@@ -308,6 +324,7 @@ jobs:
           CLOUDINARY_CLOUD_NAME: ci-dummy
           CLOUDINARY_API_KEY: ci-dummy
           CLOUDINARY_API_SECRET: ci-dummy
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ai_service_test
         run: |
           pip install -r backend/requirements.txt
           pip install -r backend/requirements-dev.txt
