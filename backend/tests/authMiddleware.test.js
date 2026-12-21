@@ -499,7 +499,6 @@ test("getSessions rejects invalid or timezone-less activeSince values", async ()
 test("revokeSession enforces ownership and returns 404 for another user's session", async () => {
   let saved = false;
 
-
   const req = {
     params: { sessionId: "other-users-session" },
     sessionId: "sess-1",

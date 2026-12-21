@@ -517,33 +517,18 @@ const getSessions = async (req, res, next) => {
     const isoPattern =
       /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z|([+-])(\d{2}):(\d{2}))$/;
 
-    const match =
-      typeof activeSince === "string" ? activeSince.match(isoPattern) : null;
+    const match = typeof activeSince === "string" ? activeSince.match(isoPattern) : null;
 
     if (!match) {
       return forwardError(
         next,
         res,
-        new BadRequestError(
-          "activeSince must be a valid ISO 8601 timestamp with timezone",
-        ),
+        new BadRequestError("activeSince must be a valid ISO 8601 timestamp with timezone"),
       );
     }
 
-    const [
-      ,
-      year,
-      month,
-      day,
-      hour,
-      minute,
-      second,
-      ,
-      timezone,
-      ,
-      offsetHour,
-      offsetMinute,
-    ] = match;
+    const [, year, month, day, hour, minute, second, , timezone, , offsetHour, offsetMinute] =
+      match;
 
     const y = Number(year);
     const m = Number(month);
@@ -552,31 +537,11 @@ const getSessions = async (req, res, next) => {
     const min = Number(minute);
     const sec = Number(second);
 
-
-const isLeapYear = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
-const daysInMonth = [
-  31,
-  isLeapYear ? 29 : 28,
-  31,
-  30,
-  31,
-  30,
-  31,
-  31,
-  30,
-  31,
-  30,
-  31,
-][m - 1];
+    const isLeapYear = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+    const daysInMonth = [31, isLeapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
 
     const validDate =
-      m >= 1 &&
-      m <= 12 &&
-      d >= 1 &&
-      d <= daysInMonth &&
-      h <= 23 &&
-      min <= 59 &&
-      sec <= 59;
+      m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth && h <= 23 && min <= 59 && sec <= 59;
 
     const validOffset =
       timezone === "Z" ||
@@ -590,9 +555,7 @@ const daysInMonth = [
       return forwardError(
         next,
         res,
-        new BadRequestError(
-          "activeSince must be a valid ISO 8601 timestamp with timezone",
-        ),
+        new BadRequestError("activeSince must be a valid ISO 8601 timestamp with timezone"),
       );
     }
   }
@@ -614,10 +577,7 @@ const daysInMonth = [
       const activityTime = new Date(session.lastActiveAt).getTime();
       return Number.isFinite(activityTime) && activityTime >= cutoff;
     })
-    .sort(
-      (a, b) =>
-        new Date(b.lastActiveAt || 0) - new Date(a.lastActiveAt || 0),
-    );
+    .sort((a, b) => new Date(b.lastActiveAt || 0) - new Date(a.lastActiveAt || 0));
 
   return res.status(200).json({ sessions: activeSessions });
 };
