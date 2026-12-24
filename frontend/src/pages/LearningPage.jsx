@@ -55,6 +55,111 @@ const voiceSettingsEqual = (a, b) => {
   );
 };
 
+export function QuizResultsView({ result, courseId, navigate, onRetry, retryLoading }) {
+  const [filter, setFilter] = useState("all");
+  const questions = Array.isArray(result?.questions) ? result.questions : [];
+
+  const filteredQuestions = questions.filter((question) => {
+    const correct = question.isCorrect ?? question.is_correct;
+    if (filter === "correct") return correct === true;
+    if (filter === "incorrect") return correct === false;
+    return true;
+  });
+
+  const correctCount = result?.correctCount ?? result?.correct_count;
+  const incorrectCount = result?.incorrectCount ?? result?.incorrect_count;
+
+  return (
+    <main className="min-h-screen p-4 sm:p-8">
+      <section className="mx-auto max-w-4xl space-y-6">
+        <h1 className="text-2xl font-bold" id="quiz-results-title">
+          Quiz Results
+        </h1>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {result?.score !== undefined && (
+            <p className="rounded-lg border p-4">Score: {result.score}%</p>
+          )}
+          {correctCount !== undefined && (
+            <p className="rounded-lg border p-4">Correct: {correctCount}</p>
+          )}
+          {incorrectCount !== undefined && (
+            <p className="rounded-lg border p-4">Incorrect: {incorrectCount}</p>
+          )}
+        </div>
+
+        {result?.completed !== undefined && (
+          <p role="status">Status: {result.completed ? "Completed" : "Incomplete"}</p>
+        )}
+
+        <h2 className="text-xl font-semibold">Answer Review</h2>
+
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter questions">
+          {["all", "correct", "incorrect"].map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+              className="rounded-lg border px-4 py-2"
+            >
+              {value === "all" ? "All" : value === "correct" ? "Correct" : "Incorrect"}
+            </button>
+          ))}
+        </div>
+
+        {filteredQuestions.length === 0 ? (
+          <p>No questions available for this filter.</p>
+        ) : (
+          filteredQuestions.map((question, index) => (
+            <article key={question.id ?? index} className="min-w-0 space-y-3 rounded-lg border p-4">
+              <h3 className="break-words font-semibold">
+                {question.question || `Question ${index + 1}`}
+              </h3>
+              <p className="break-words">
+                Your answer:{" "}
+                {question.userAnswer ??
+                  question.user_answer ??
+                  question.selectedAnswer ??
+                  "Not available"}
+              </p>
+              <p className="break-words">
+                Correct answer:{" "}
+                {question.correctAnswer ??
+                  question.correct_answer ??
+                  (Array.isArray(question.options) && Number.isInteger(question.correct_index)
+                    ? question.options[question.correct_index]
+                    : "Not available")}
+              </p>
+              {question.explanation && (
+                <p className="break-words">Explanation: {question.explanation}</p>
+              )}
+            </article>
+          ))
+        )}
+
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={!onRetry || retryLoading}
+            onClick={onRetry}
+            className="rounded-lg border px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {retryLoading ? "Generating Quiz..." : "Retry Quiz"}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate(`/course-preview/${courseId}`, { replace: true })}
+            className="rounded-lg border px-4 py-2"
+          >
+            Return to Course
+          </button>
+        </div>
+      </section>
+    </main>
+  );
+}
+
 export default function Learning() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -63,6 +168,11 @@ export default function Learning() {
   const { user, updateUser } = useAuth();
   const [learningData, setLearningData] = useState(null);
   const [isCelebrityModalOpen, setIsCelebrityModalOpen] = useState(false);
+  const [quizAttempt, setQuizAttempt] = useState(null);
+  const [quizAnswers, setQuizAnswers] = useState({});
+  const [isQuizLoading, setIsQuizLoading] = useState(false);
+  const [isQuizSubmitting, setIsQuizSubmitting] = useState(false);
+  const [quizError, setQuizError] = useState("");
 
   // Captions state
   const [captions, setCaptions] = useState([]);
@@ -683,7 +793,7 @@ export default function Learning() {
     };
   }, [isPlaying, flushStudyTime]);
 
-  // ─── Derived values (needed before functions) ───
+  // ΓöÇΓöÇΓöÇ Derived values (needed before functions) ΓöÇΓöÇΓöÇ
   const { modules, currentLesson } = learningData || {};
   const allLessons = (modules || []).flatMap((module) => module.lessons || []);
   const currentLessonIndex = allLessons.findIndex((lesson) => lesson.id === currentLesson?.id);
@@ -694,7 +804,110 @@ export default function Learning() {
     (completedLesson) => String(completedLesson.lessonId) === String(currentLesson?.id),
   );
 
-  // ─── Helper functions ───
+  // // Helper functions
+  const startQuiz = async (lessonId = currentLesson?.id) => {
+    if (!lessonId) {
+      setQuizError("No lesson is selected.");
+      return;
+    }
+
+    setIsQuizLoading(true);
+    setQuizError("");
+
+    try {
+      const response = await fetch("/api/quiz/generate", {
+        method: "POST",
+        body: JSON.stringify({
+          courseId: Number(courseId),
+          lessonId: Number(lessonId),
+        }),
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(data?.error?.message || "Unable to generate quiz.");
+      }
+
+      if (!data?.attemptId || !Array.isArray(data.questions) || !data.questions.length) {
+        throw new Error("The quiz service returned an invalid response.");
+      }
+
+      setQuizAttempt(data);
+      setQuizAnswers({});
+      return true;
+    } catch (error) {
+      setQuizError(error.message || "Unable to generate quiz.");
+      return false;
+    } finally {
+      setIsQuizLoading(false);
+    }
+  };
+
+  const submitQuiz = async () => {
+    if (!quizAttempt?.attemptId || !Array.isArray(quizAttempt.questions)) {
+      return;
+    }
+
+    setIsQuizSubmitting(true);
+    setQuizError("");
+
+    try {
+      const answers = quizAttempt.questions.map((_, index) =>
+        Number.isInteger(quizAnswers[index]) ? quizAnswers[index] : null,
+      );
+
+      const response = await fetch(`/api/quiz/${quizAttempt.attemptId}/submit`, {
+        method: "POST",
+        body: JSON.stringify({ answers }),
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(data?.error?.message || "Unable to submit quiz.");
+      }
+
+      navigate(`/learning/${courseId}`, {
+        replace: true,
+        state: { quizResult: data },
+      });
+    } catch (error) {
+      setQuizError(error.message || "Unable to submit quiz.");
+    } finally {
+      setIsQuizSubmitting(false);
+    }
+  };
+
+  const retryQuiz = async () => {
+    const previousResult = location.state?.quizResult;
+    if (!previousResult?.lessonId) return;
+
+    const lessonId = previousResult.lessonId;
+
+    const targetLesson = (learningData?.modules || [])
+      .flatMap((module) => module.lessons || [])
+      .find((lesson) => Number(lesson.id) === Number(lessonId));
+
+    if (targetLesson) {
+      setLearningData((previous) => ({
+        ...previous,
+        currentLesson: targetLesson,
+      }));
+    }
+
+    const started = await startQuiz(lessonId);
+
+    if (started) {
+      navigate(`/learning/${courseId}`, {
+        replace: true,
+        state: { lessonId },
+      });
+    }
+  };
+
+  //// Helper functions
+
   const saveLessonData = async (lessonId, data) => {
     try {
       const token = localStorage.getItem("token");
@@ -962,7 +1175,7 @@ export default function Learning() {
     return `${minutes}:${seconds.toString().padStart(2, "0")}`;
   };
 
-  // ── Keyboard shortcuts — AFTER all functions are defined ──
+  // // Keyboard shortcuts - AFTER all functions are defined
   useEffect(() => {
     function handleKeyDown(event) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -1144,6 +1357,24 @@ export default function Learning() {
     };
   }, [isTranscriptDrawer, currentLesson?.id, aiVideoUrl]);
 
+  // Display submitted quiz results before the normal learning loading state.
+  if (location.state?.quizResult) {
+    return (
+      <>
+        <Helmet>
+          <title>Quiz Results | UptoSkills</title>
+        </Helmet>
+        <QuizResultsView
+          result={location.state.quizResult}
+          courseId={courseId}
+          navigate={navigate}
+          onRetry={retryQuiz}
+          retryLoading={isQuizLoading}
+        />
+      </>
+    );
+  }
+
   // Loading state
   if (!learningData) {
     return (
@@ -1285,6 +1516,79 @@ export default function Learning() {
                   eligible={isCourseCompleted}
                 />
               )}
+              <section
+                className="mt-6 space-y-4 rounded-xl border p-4 sm:p-6"
+                aria-labelledby="lesson-quiz-heading"
+              >
+                <h2 id="lesson-quiz-heading" className="text-lg font-semibold">
+                  Lesson Quiz
+                </h2>
+
+                {!quizAttempt && (
+                  <button
+                    type="button"
+                    onClick={() => startQuiz()}
+                    disabled={isQuizLoading || !currentLesson?.id}
+                    className="rounded-lg border px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isQuizLoading ? "Generating Quiz..." : "Take Quiz"}
+                  </button>
+                )}
+
+                {quizError && (
+                  <p role="alert" className="text-sm text-red-600">
+                    {quizError}
+                  </p>
+                )}
+
+                {quizAttempt && (
+                  <div className="space-y-5">
+                    {quizAttempt.questions.map((question, questionIndex) => (
+                      <fieldset
+                        key={`${quizAttempt.attemptId}-${questionIndex}`}
+                        className="min-w-0 space-y-3 rounded-lg border p-4"
+                      >
+                        <legend className="max-w-full break-words px-2 font-medium">
+                          {questionIndex + 1}. {question.question}
+                        </legend>
+
+                        {question.options.map((option, optionIndex) => (
+                          <label
+                            key={optionIndex}
+                            className="flex min-w-0 cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-gray-50"
+                          >
+                            <input
+                              type="radio"
+                              name={`quiz-${quizAttempt.attemptId}-${questionIndex}`}
+                              value={optionIndex}
+                              checked={quizAnswers[questionIndex] === optionIndex}
+                              onChange={() =>
+                                setQuizAnswers((previous) => ({
+                                  ...previous,
+                                  [questionIndex]: optionIndex,
+                                }))
+                              }
+                              disabled={isQuizSubmitting}
+                              className="mt-1"
+                            />
+                            <span className="break-words">{option}</span>
+                          </label>
+                        ))}
+                      </fieldset>
+                    ))}
+
+                    <button
+                      type="button"
+                      onClick={submitQuiz}
+                      disabled={isQuizSubmitting}
+                      className="rounded-lg border px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isQuizSubmitting ? "Submitting..." : "Submit Quiz"}
+                    </button>
+                  </div>
+                )}
+              </section>
+
               <details className="lw-shortcuts">
                 <summary>{t("learning.workspace.shortcuts")}</summary>
                 <div>

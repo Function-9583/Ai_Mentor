@@ -1,4 +1,4 @@
-import Course from "./Course.js";
+﻿import Course from "./Course.js";
 import Module from "./Module.js";
 import Lesson from "./Lesson.js";
 import LessonContent from "./LessonContent.js";
@@ -8,6 +8,7 @@ import AIVideo from "./AIVideo.js";
 import CalendarTask from "./CalendarTask.js";
 import CourseFeedback from "./CourseFeedback.js";
 import FlashcardDeck from "./FlashcardDeck.js";
+import QuizAttempt from "./QuizAttempt.js";
 import CourseWishlist from "./CourseWishlist.js";
 
 /* ======================
@@ -207,6 +208,30 @@ CourseWishlist.belongsTo(Course, {
   foreignKey: "courseId",
 });
 
+/* ======================
+   USER → QUIZ ATTEMPT
+====================== */
+
+User.hasMany(QuizAttempt, {
+  foreignKey: "userId",
+  as: "quizAttempts",
+  onDelete: "CASCADE",
+});
+
+QuizAttempt.belongsTo(User, { foreignKey: "userId" });
+
+/* ======================
+   LESSON → QUIZ ATTEMPT
+====================== */
+
+Lesson.hasMany(QuizAttempt, {
+  foreignKey: "lessonId",
+  as: "quizAttempts",
+  onDelete: "CASCADE",
+});
+
+QuizAttempt.belongsTo(Lesson, { foreignKey: "lessonId" });
+
 export {
   Course,
   Module,
@@ -218,5 +243,6 @@ export {
   CalendarTask,
   CourseFeedback,
   FlashcardDeck,
+  QuizAttempt,
   CourseWishlist,
 };
