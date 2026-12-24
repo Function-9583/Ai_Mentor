@@ -354,7 +354,23 @@ async def process_lesson(data: LessonRequest, base_filename: str) -> None:
             run_ffmpeg_fn = _resolve_callable(
                 "run_ffmpeg_command", media_processor.run_ffmpeg_command
             )
-            ffmpeg_returncode, error_msg = await run_ffmpeg_fn(ffmpeg_args)
+
+            render_ok = False
+            try:
+                ffmpeg_returncode, error_msg = await run_ffmpeg_fn(ffmpeg_args)
+                render_ok = ffmpeg_returncode == 0
+            finally:
+                if not render_ok:
+                    try:
+                        if eff_os.path.exists(final_video):
+                            eff_os.remove(final_video)
+                    except OSError as cleanup_error:
+                        log_event(
+                            "WARN",
+                            "Partial video cleanup failed",
+                            error=short_error(cleanup_error),
+                        )
+
             if ffmpeg_returncode != 0:
                 error_msg = error_msg or "FFmpeg exited without diagnostic output"
                 log_event(

@@ -379,6 +379,12 @@
       "status_header": "Status",
       "count_header": "Kurse",
       "percentage_header": "Prozentsatz"
+    },
+    "course_progress": {
+      "title": "Kursfortschritt",
+      "empty_state_message": "Melde dich für einen Kurs an, um deinen Fortschritt zu sehen",
+      "lessons_completed": "{{completed}} / {{total}} Lektionen",
+      "progress_aria": "{{title}} Fortschritt: {{progress}}%"
     }
   },
   "discussions": {

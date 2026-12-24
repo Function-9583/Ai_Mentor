@@ -379,6 +379,12 @@
       "status_header": "ステータス",
       "count_header": "コース数",
       "percentage_header": "割合"
+    },
+    "course_progress": {
+      "title": "コースの進捗",
+      "empty_state_message": "コースに登録して進捗を確認しましょう",
+      "lessons_completed": "{{completed}} / {{total}} レッスン",
+      "progress_aria": "{{title}} の進捗: {{progress}}%"
     }
   },
   "discussions": {

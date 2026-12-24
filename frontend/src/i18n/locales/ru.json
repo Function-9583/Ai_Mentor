@@ -379,6 +379,12 @@
       "status_header": "Статус",
       "count_header": "Курсы",
       "percentage_header": "Процент"
+    },
+    "course_progress": {
+      "title": "Прогресс по курсам",
+      "empty_state_message": "Запишитесь на курс, чтобы отслеживать прогресс",
+      "lessons_completed": "{{completed}} / {{total}} уроков",
+      "progress_aria": "Прогресс {{title}}: {{progress}}%"
     }
   },
   "discussions": {

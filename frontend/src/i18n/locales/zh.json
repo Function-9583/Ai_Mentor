@@ -379,6 +379,12 @@
       "status_header": "状态",
       "count_header": "课程数",
       "percentage_header": "百分比"
+    },
+    "course_progress": {
+      "title": "课程进度",
+      "empty_state_message": "报名课程以查看您的进度",
+      "lessons_completed": "{{completed}} / {{total}} 课时",
+      "progress_aria": "{{title}} 进度：{{progress}}%"
     }
   },
   "discussions": {

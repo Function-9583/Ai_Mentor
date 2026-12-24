@@ -383,6 +383,12 @@
       "status_header": "Status",
       "count_header": "Courses",
       "percentage_header": "Percentage"
+    },
+    "course_progress": {
+      "title": "Course Progress",
+      "empty_state_message": "Enrol in a course to see your progress",
+      "lessons_completed": "{{completed}} / {{total}} lessons",
+      "progress_aria": "{{title}} progress: {{progress}}%"
     }
   },
   "discussions": {

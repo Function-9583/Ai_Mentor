@@ -173,7 +173,8 @@ export default function Learning() {
   const [isQuizLoading, setIsQuizLoading] = useState(false);
   const [isQuizSubmitting, setIsQuizSubmitting] = useState(false);
   const [quizError, setQuizError] = useState("");
-
+  const [courseAnnouncements, setCourseAnnouncements] = useState([]);
+  const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
   // Captions state
   const [captions, setCaptions] = useState([]);
   const [activeCaption, setActiveCaption] = useState("");
@@ -803,8 +804,55 @@ export default function Learning() {
   const isCurrentLessonCompleted = currentCourseProgress?.completedLessons?.some(
     (completedLesson) => String(completedLesson.lessonId) === String(currentLesson?.id),
   );
+  const isStaffUser = ["admin", "superadmin"].includes(user?.role);
+  const isEnrolledLearner = Boolean(
+    user?.purchasedCourses?.some((course) => Number(course.courseId) === Number(courseId)),
+  );
 
-  // // Helper functions
+  useEffect(() => {
+    if (!courseId || (!isEnrolledLearner && !isStaffUser)) return;
+    let cancelled = false;
+
+    const loadCourseAnnouncements = async () => {
+      try {
+        const res = await fetch(`/api/notifications/courses/${courseId}/announcements`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled) {
+          setCourseAnnouncements(Array.isArray(data.announcements) ? data.announcements : []);
+          setUnreadAnnouncements(Number(data.unreadCount || 0));
+        }
+      } catch {
+        // Non-blocking: learning player should continue working normally
+      }
+    };
+
+    loadCourseAnnouncements();
+    return () => {
+      cancelled = true;
+    };
+  }, [courseId, isEnrolledLearner, isStaffUser]);
+
+  // Helper functions
+  const handleMarkAnnouncementRead = async (announcementId) => {
+    try {
+      const res = await fetch(
+        `/api/notifications/courses/${courseId}/announcements/${announcementId}/read`,
+        { method: "PATCH" },
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      setCourseAnnouncements((prev) =>
+        prev.map((item) =>
+          item.id === announcementId ? { ...item, isRead: true, readAt: data.readAt } : item,
+        ),
+      );
+      setUnreadAnnouncements((prev) => Math.max(0, prev - 1));
+    } catch {
+      toast.error("Could not mark announcement as read.");
+    }
+  };
+
   const startQuiz = async (lessonId = currentLesson?.id) => {
     if (!lessonId) {
       setQuizError("No lesson is selected.");
@@ -905,8 +953,6 @@ export default function Learning() {
       });
     }
   };
-
-  //// Helper functions
 
   const saveLessonData = async (lessonId, data) => {
     try {
@@ -1588,6 +1634,54 @@ export default function Learning() {
                   </div>
                 )}
               </section>
+              {courseAnnouncements.length > 0 && (
+                <section
+                  className="mt-4 space-y-3 rounded-xl border p-4 sm:p-5"
+                  aria-labelledby="learning-announcements-heading"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 id="learning-announcements-heading" className="text-base font-semibold">
+                      Course Announcements
+                    </h2>
+                    {unreadAnnouncements > 0 && (
+                      <span className="rounded-full bg-teal-500/15 px-2.5 py-0.5 text-xs font-semibold text-teal-500">
+                        {unreadAnnouncements} unread
+                      </span>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    {courseAnnouncements.map((item) => (
+                      <div
+                        key={item.id}
+                        className={`flex flex-wrap items-start justify-between gap-2 rounded-lg border p-3 ${
+                          !item.isRead ? "border-teal-500/50 bg-teal-500/5" : "border-border"
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium">{item.title}</span>
+                            {!item.isRead && (
+                              <span className="rounded-full bg-teal-500/20 px-2 py-0.5 text-[10px] font-semibold text-teal-500">
+                                Unread
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-xs opacity-80">{item.message}</p>
+                        </div>
+                        {!item.isRead && (
+                          <button
+                            type="button"
+                            onClick={() => handleMarkAnnouncementRead(item.id)}
+                            className="rounded-md border border-teal-500/40 px-2.5 py-1 text-xs font-medium text-teal-500 hover:bg-teal-500/10"
+                          >
+                            Mark as read
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               <details className="lw-shortcuts">
                 <summary>{t("learning.workspace.shortcuts")}</summary>

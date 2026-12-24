@@ -379,6 +379,12 @@
       "status_header": "स्थिति",
       "count_header": "कोर्स",
       "percentage_header": "प्रतिशत"
+    },
+    "course_progress": {
+      "title": "कोर्स प्रगति",
+      "empty_state_message": "अपनी प्रगति देखने के लिए किसी कोर्स में नामांकन करें",
+      "lessons_completed": "{{completed}} / {{total}} पाठ",
+      "progress_aria": "{{title}} प्रगति: {{progress}}%"
     }
   },
   "discussions": {

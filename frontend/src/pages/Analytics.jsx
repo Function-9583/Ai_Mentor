@@ -38,6 +38,7 @@ import CompletionBreakdownCard from "../components/CompletionBreakdownCard";
 import DateRangeSelector from "../components/DateRangeSelector";
 import ExportReportButton from "../components/ExportReportButton";
 import WeeklyStudyTimeCard from "../components/dashboard/WeeklyStudyTimeCard";
+import CourseProgressCard from "../components/CourseProgressCard";
 const Analytics = () => {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
@@ -725,6 +726,7 @@ const Analytics = () => {
             <WeeklyStudyTimeCard studySessions={studySessions} />
 
             <CompletionBreakdownCard courses={myCourses} />
+            <CourseProgressCard courses={myCourses} className="md:col-span-2 lg:col-span-1" />
           </div>
         </section>
 

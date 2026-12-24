@@ -379,6 +379,12 @@
       "status_header": "الحالة",
       "count_header": "الدورات",
       "percentage_header": "النسبة المئوية"
+    },
+    "course_progress": {
+      "title": "تقدم الدورات",
+      "empty_state_message": "سجّل في دورة لعرض تقدمك",
+      "lessons_completed": "{{completed}} / {{total}} دروس",
+      "progress_aria": "تقدم {{title}}: {{progress}}%"
     }
   },
   "discussions": {
