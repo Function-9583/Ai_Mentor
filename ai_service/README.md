@@ -165,7 +165,7 @@ For direct debugging only, the underlying entry point is `ai_service/backend/gra
 
 | Method | Route                           | Purpose                                                          |
 | ------ | ------------------------------- | ---------------------------------------------------------------- |
-| `GET`  | `/`                             | Basic service response used for readiness checks                 |
+| `GET`  | `/`                             | Public service response; basic availability check only           |
 | `POST` | `/generate`                     | Queue lesson script, narration, video, and subtitle generation   |
 | `POST` | `/generate-quiz`                | Generate a multiple-choice quiz from lesson text                 |
 | `POST` | `/explain-code`                 | Explain, debug, or optimize submitted code                       |
