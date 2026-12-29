@@ -9,6 +9,7 @@ import {
 } from "../utils/userUtils.js";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { authServices } from "../services/authExternalServices.js";
+import { normalizeEmail } from "../schemas/authSchema.js";
 import {
   AppError,
   BadRequestError,
@@ -98,7 +99,8 @@ const generateToken = (id, sid) => {
 
 // Centralized logic moved to userUtils.js
 const register = async (req, res, next) => {
-  const { firstName, lastName, name, email, password } = req.body;
+  const { firstName, lastName, name, password } = req.body;
+  const email = normalizeEmail(req.body.email);
 
   try {
     const userExists = await User.findOne({ where: { email } });
@@ -150,7 +152,8 @@ const register = async (req, res, next) => {
 };
 
 const login = async (req, res, next) => {
-  const { email, password } = req.body;
+  const { password } = req.body;
+  const email = normalizeEmail(req.body.email);
 
   try {
     const user = await User.findOne({ where: { email } });
@@ -364,7 +367,7 @@ const googleLogin = async (req, res, next) => {
 };
 
 const forgotPassword = async (req, res, next) => {
-  const { email } = req.body;
+  const email = normalizeEmail(req.body.email);
 
   // Identical response whether or not the account exists (prevents user enumeration)
   const genericResponse = {
